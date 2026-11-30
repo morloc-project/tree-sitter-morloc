@@ -411,3 +411,44 @@ record Person deriving Eq where
     (nam_entry
       (lower)
       (upper))))
+
+============================================================
+language form of a qualified type
+============================================================
+
+type Py => M.T = "int"
+
+---
+
+(source_file
+  (typedef_decl
+    (upper)
+    (typedef_term
+      (qualified_type
+        (upper)
+        (upper)))
+    (concrete_rhs
+      (string))))
+
+============================================================
+deriving a qualified class
+============================================================
+
+data Color = Red | Blue deriving (Eq, M.Show)
+
+---
+
+(source_file
+  (typedef_decl
+    (typedef_term
+      (upper))
+    (data_ctors
+      (data_constructor
+        (upper))
+      (data_constructor
+        (upper)))
+    (deriving_clause
+      (upper)
+      (qualified_type
+        (upper)
+        (upper)))))

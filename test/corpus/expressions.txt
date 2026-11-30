@@ -630,7 +630,7 @@ f = Null
 qualified variable
 ============================================================
 
-f = r.map
+f = R.map
 
 ---
 
@@ -638,7 +638,7 @@ f = r.map
   (declaration
     (lower)
     (var_expr
-      (lower)
+      (upper)
       (lower))))
 
 ============================================================
@@ -684,7 +684,7 @@ area s = match s
 constructors in expressions
 ============================================================
 
-f = g Red p.Blue
+f = g Red P.Blue
 
 ---
 
@@ -697,7 +697,7 @@ f = g Red p.Blue
       (var_expr
         (upper))
       (var_expr
-        (lower)
+        (upper)
         (upper)))))
 
 ============================================================
@@ -747,3 +747,68 @@ f = (<>) a b
         (lower))
       (var_expr
         (lower)))))
+
+============================================================
+qualified operator
+============================================================
+
+f x y = x M.<> y
+
+---
+
+(source_file
+  (declaration
+    (lower)
+    (var_expr
+      (lower))
+    (var_expr
+      (lower))
+    (infix_expr
+      (var_expr
+        (lower))
+      (operator_name
+        (operator))
+      (var_expr
+        (lower)))))
+
+============================================================
+qualified operator section
+============================================================
+
+f = (M.<>)
+
+---
+
+(source_file
+  (declaration
+    (lower)
+    (operator_section
+      (operator_name
+        (operator)))))
+
+============================================================
+dot glued to a lower name is an error
+:error
+============================================================
+
+f = x.y
+
+---
+
+============================================================
+dot glued to a closing paren is an error
+:error
+============================================================
+
+f = (g x).a
+
+---
+
+============================================================
+dot glued to a lower name before an index is an error
+:error
+============================================================
+
+f = xs.0
+
+---

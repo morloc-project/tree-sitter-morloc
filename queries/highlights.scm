@@ -71,7 +71,9 @@
 
 (module name: (module_name) @module)
 (import_decl module: (_) @module)
-(import_decl alias: (lower) @module)
+(import_decl alias: (upper) @module)
+(var_expr namespace: (upper) @module)
+(qualified_type namespace: (upper) @module)
 
 ; Keywords
 
@@ -81,6 +83,7 @@
   "source"
   "from"
   "as"
+  "hiding"
 ] @keyword.import
 
 [

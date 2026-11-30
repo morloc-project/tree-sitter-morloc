@@ -75,6 +75,7 @@ function t($) {
       kinfixr: alias($._kw_infixr, 'infixr'),
       kinfix: alias($._kw_infix, 'infix'),
       kmatch: alias($._kw_match, 'match'),
+      khiding: alias($._kw_hiding, 'hiding'),
       klet: alias($._kw_let, 'let'),
       kin: alias($._kw_in, 'in'),
       kdo: alias($._kw_do, 'do'),
@@ -151,6 +152,9 @@ module.exports = grammar({
     $._kw_data,
     $._kw_deriving,
     $._kw_match,
+    // `hiding` is contextual: the scanner emits it only where an import's
+    // hiding list may start, and a lower name everywhere else.
+    $._kw_hiding,
     $._inf,
     $._neginf,
     $._nan,
@@ -176,6 +180,9 @@ module.exports = grammar({
     // in no rule, so the construct the compiler rejects becomes an error
     // node here too.
     $._gdot_after_group,
+    // Emitted for a '.' glued to an operand (`x.y`, `(f x).a`), which the
+    // compiler rejects; it appears in no rule.
+    $._glued_dot,
     $.comment,
     $.doc_comment,
     $.group_comment,
@@ -367,9 +374,18 @@ module.exports = grammar({
         field('module', $.import_module_name),
         seq(t($).gdot, field('module', $.module_name)),
       ),
-      optional(seq(t($).kas, field('alias', $.lower))),
-      optional($.import_list),
+      optional(seq(t($).kas, field('alias', $.upper))),
+      optional(choice($.import_list, $.hiding_list)),
     ),
+
+    hiding_list: $ => seq(
+      t($).khiding,
+      t($).lparen,
+      sepBy1($.hiding_item, t($).comma),
+      t($).rparen,
+    ),
+
+    hiding_item: $ => choice($.lower, $.upper, $.operator_ref_paren),
 
     import_module_name: $ => choice(
       seq($.module_comp, t($).slash, $.module_name),
@@ -397,7 +413,7 @@ module.exports = grammar({
         t($).ktype,
         field('language', $._lang_token),
         t($).fatarrow,
-        $.typedef_term,
+        alias($.form_typedef_term, $.typedef_term),
         t($).equals,
         $.concrete_rhs,
       ),
@@ -405,7 +421,7 @@ module.exports = grammar({
         t($).kdata,
         field('language', $._lang_token),
         t($).fatarrow,
-        $.typedef_term,
+        alias($.form_typedef_term, $.typedef_term),
         t($).equals,
         $.concrete_rhs,
       ),
@@ -427,8 +443,16 @@ module.exports = grammar({
       ),
       seq(
         $.nam_type,
-        optional(seq(field('language', $._lang_token), t($).fatarrow)),
         $.typedef_term,
+        t($).equals,
+        $.nam_constructor,
+        optional($.nam_entries),
+      ),
+      seq(
+        $.nam_type,
+        field('language', $._lang_token),
+        t($).fatarrow,
+        alias($.form_typedef_term, $.typedef_term),
         t($).equals,
         $.nam_constructor,
         optional($.nam_entries),
@@ -440,8 +464,8 @@ module.exports = grammar({
     deriving_clause: $ => seq(
       t($).kderiving,
       choice(
-        field('class', $.upper),
-        seq(t($).lparen, sepBy1(field('class', $.upper), t($).comma), t($).rparen),
+        field('class', $._qual_upper),
+        seq(t($).lparen, sepBy1(field('class', $._qual_upper), t($).comma), t($).rparen),
       ),
     ),
 
@@ -464,9 +488,25 @@ module.exports = grammar({
       seq(t($).lparen, field('name', $.upper), repeat($.typedef_param), t($).rparen),
     ),
 
+    // The type a language form gives a native form to, which may be one
+    // imported under a namespace (`type Py => M.T = "int"`).
+    form_typedef_term: $ => choice(
+      seq(field('name', $._qual_upper), repeat($.typedef_param)),
+      seq(t($).lparen, field('name', $._qual_upper), repeat($.typedef_param), t($).rparen),
+    ),
+
+    // A capitalized name, bare or qualified by a namespace (`M.T`).
+    _qual_upper: $ => choice($.upper, $.qualified_type),
+
+    qualified_type: $ => seq(
+      field('namespace', $.upper),
+      t($).nsdot,
+      field('name', $.upper),
+    ),
+
     typedef_param: $ => choice(
       $.lower,
-      $.upper,
+      $._qual_upper,
       seq(t($).lparen, $.lower, t($).dcolon, $.upper, t($).rparen),
       seq(t($).lparen, $._type, t($).rparen),
     ),
@@ -484,7 +524,7 @@ module.exports = grammar({
       seq(t($).lparen, $._type, t($).comma, sepBy1($._type, t($).comma), t($).rparen),
       seq(t($).lbracket, $._type, t($).rbracket),
       seq(t($).question, $._nam_constructor_arg),
-      $.upper,
+      $._qual_upper,
       $.lower,
       $.string,
       $.integer,
@@ -552,7 +592,7 @@ module.exports = grammar({
       $.optional_type,
       $.record_type,
       $.tick_list_type,
-      $.upper,
+      $._qual_upper,
       $.labeled_type,
       $.lower,
       $.string,
@@ -634,7 +674,7 @@ module.exports = grammar({
       $.tuple_type,
       $.list_type,
       $.non_string_optional_type,
-      $.upper,
+      $._qual_upper,
       $.labeled_type,
       $.lower,
       $.integer,
@@ -669,7 +709,7 @@ module.exports = grammar({
       $._app_type,
     ),
 
-    constraint: $ => seq(field('class', $.upper), repeat1($._atom_type)),
+    constraint: $ => seq(field('class', $._qual_upper), repeat1($._atom_type)),
 
     effect_decl: $ => seq(
       optional(t($).kescapable),
@@ -697,7 +737,7 @@ module.exports = grammar({
       t($).fatarrow,
     ),
 
-    instance_head: $ => seq(field('class', $.upper), repeat1($._atom_type)),
+    instance_head: $ => seq(field('class', $._qual_upper), repeat1($._atom_type)),
 
     _instance_item: $ => choice(
       $.source_decl,
@@ -999,11 +1039,13 @@ module.exports = grammar({
     // Atoms
     //----------------------------------------------------------------
 
-    // An upper name in expression position is a data constructor.
+    // An upper name in expression position is a data constructor. A name
+    // imported under a namespace is spelled `M.f`, or `M.Red` for a
+    // constructor.
     var_expr: $ => choice(
-      seq($.lower, t($).nsdot, $.lower),
+      seq(field('namespace', $.upper), t($).nsdot, $.lower),
       $.lower,
-      seq($.lower, t($).nsdot, $.upper),
+      seq(field('namespace', $.upper), t($).nsdot, $.upper),
       $.upper,
     ),
 

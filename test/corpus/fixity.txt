@@ -73,3 +73,18 @@ infixl 7 div
     (integer)
     (operator_ref
       (lower))))
+
+============================================================
+fixity of a qualified operator
+============================================================
+
+infixl 6 M.<>
+
+---
+
+(source_file
+  (fixity_decl
+    (integer)
+    (operator_ref
+      (operator_name
+        (operator)))))

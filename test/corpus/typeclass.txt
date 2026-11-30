@@ -241,3 +241,19 @@ instance (Eq a, Eq b) => Eq (a, b) where
       (lower)
       (var_expr
         (lower)))))
+
+============================================================
+qualified instance head
+============================================================
+
+instance M.Show Int
+
+---
+
+(source_file
+  (instance_decl
+    (instance_head
+      (qualified_type
+        (upper)
+        (upper))
+      (upper))))

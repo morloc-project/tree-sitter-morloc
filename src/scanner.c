@@ -74,6 +74,7 @@ enum TokenType {
   KW_DATA,
   KW_DERIVING,
   KW_MATCH,
+  KW_HIDING,
   TOK_INF,
   TOK_NEGINF,
   TOK_NAN,
@@ -96,6 +97,7 @@ enum TokenType {
   BACKTICKNAME,
   PRAGMA_INLINE,
   GDOT_AFTER_GROUP,
+  GLUED_DOT,
   COMMENT,
   DOC_COMMENT,
   GROUP_COMMENT,
@@ -148,6 +150,12 @@ enum TokenType {
 #define CLOSE_EXPLICIT 1
 #define CLOSE_PAREN 2
 
+// Position relative to a `module` or `import` header, whose glued module
+// path may contain dots after names.
+#define HDR_NONE 0
+#define HDR_START 1
+#define HDR_IN 2
+
 typedef struct {
   uint8_t ctx_kind[MAX_CTX];
   uint16_t ctx_col[MAX_CTX];
@@ -172,6 +180,9 @@ typedef struct {
   uint8_t prev_tok;
   uint8_t prev2_tok;
   uint8_t closed_group;
+  // Set when the last token closed a slice bracket.
+  uint8_t closed_slice;
+  uint8_t hdr;
   // Set after 'do' when a record literal follows it (LEX-4).
   uint8_t do_record;
   // Set when a bound above was exceeded.
@@ -186,6 +197,9 @@ typedef struct {
   int32_t pre;
   // True when classification consumed the whole token.
   bool consumed;
+  // Set when classification consumed an upper name and a '.' follows, so
+  // lex_full decides between the name and a qualified operator (`M.<>`).
+  bool upper_dot;
 } Tok;
 
 static void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -299,6 +313,31 @@ static bool is_operand_finishing(uint8_t k) {
   }
 }
 
+// isOperandEnd of rejectGluedDots
+static bool is_glued_operand(uint8_t k) {
+  switch (k) {
+    case LOWER:
+    case UPPER:
+    case INTEGER:
+    case FLOAT:
+    case STRING:
+    case STREND:
+    case TICKNAME:
+    case BACKTICKNAME:
+    case KW_TRUE:
+    case KW_FALSE:
+    case KW_NULL:
+    case TOK_INF:
+    case TOK_NAN:
+    case RPAREN:
+    case RBRACKET:
+    case RBRACE:
+      return true;
+    default:
+      return false;
+  }
+}
+
 static bool is_block_closer(uint8_t k) {
   return k == KW_MODULE || k == KW_WHERE;
 }
@@ -376,6 +415,7 @@ static uint8_t classify_word(const char *w, uint32_t n) {
       break;
     case 6:
       if (!memcmp(w, "module", 6)) return KW_MODULE;
+      if (!memcmp(w, "hiding", 6)) return KW_HIDING;
       if (!memcmp(w, "import", 6)) return KW_IMPORT;
       if (!memcmp(w, "source", 6)) return KW_SOURCE;
       if (!memcmp(w, "export", 6)) return KW_EXPORT;
@@ -402,7 +442,8 @@ static uint8_t classify_word(const char *w, uint32_t n) {
 }
 
 // Consume an identifier, whose first character (a letter or '_') is the
-// lookahead, and classify it.
+// lookahead, and classify it. `hiding` is reported as KW_HIDING; callers
+// demote it to LOWER outside an import's hiding position.
 static uint8_t read_word(TSLexer *lexer) {
   int32_t first = lexer->lookahead;
   char word[16];
@@ -626,6 +667,17 @@ static uint8_t lex_dash_rest(Scanner *s, TSLexer *lexer) {
 //--------------------------------------------------------------------
 
 static uint8_t lex_full(Scanner *s, TSLexer *lexer, Tok *t) {
+  if (t->upper_dot) {
+    // lexIdent: an upper name glued to '.' and an operator character is one
+    // qualified operator token.
+    lexer->mark_end(lexer);
+    advance(lexer);
+    int32_t next = lexer->lookahead;
+    if (!is_op_char(next) || next == '.') return UPPER;
+    while (is_op_char(lexer->lookahead)) advance(lexer);
+    lexer->mark_end(lexer);
+    return OPERATOR;
+  }
   if (t->pre == '-') return lex_dash_rest(s, lexer);
 
   // String continuations run first: whitespace inside a string is content.
@@ -737,19 +789,27 @@ static uint8_t lex_full(Scanner *s, TSLexer *lexer, Tok *t) {
       lexer->mark_end(lexer);
       return GDOT_AFTER_GROUP;
     }
-    if (is_digit(next)) {
-      lexer->mark_end(lexer);
-      return glued ? GDOTCHAIN : GDOT;
-    }
-    // A dot glued to a lowercase name is a namespace separator, unless that
-    // name was itself reached through a getter dot. Its tail is a term
-    // (`f.map`) or a constructor (`p.Red`).
-    if (is_alpha(next) && glued && s->prev_tok == LOWER &&
-        !is_getter_dot(s->prev2_tok)) {
+    // A dot glued to an upper name and followed by a name is a namespace
+    // separator: `M.f`, `M.Red`, `M.T`.
+    if (glued && s->prev_tok == UPPER && is_alpha(next)) {
       lexer->mark_end(lexer);
       return NSDOT;
     }
-    if (is_lower(next) || next == '(' || next == '[') {
+    bool getter = is_digit(next) || is_lower(next) || next == '(' || next == '[';
+    // rejectGluedDots (LEX-7): a dot glued to an operand is an error, except
+    // a getter step continuing an accessor and the dots of a module path.
+    if ((getter || !is_op_char(next)) && glued && is_glued_operand(s->prev_tok)) {
+      bool in_header = s->hdr == HDR_START || s->hdr == HDR_IN;
+      bool continues = (s->prev_tok == RBRACKET)
+                           ? s->closed_slice
+                           : (is_getter_dot(s->prev2_tok) &&
+                              (s->prev_tok == LOWER || s->prev_tok == INTEGER));
+      if (!in_header && !(getter && continues)) {
+        lexer->mark_end(lexer);
+        return GLUED_DOT;
+      }
+    }
+    if (getter) {
       lexer->mark_end(lexer);
       return glued ? GDOTCHAIN : GDOT;
     }
@@ -834,7 +894,7 @@ static uint8_t lex_full(Scanner *s, TSLexer *lexer, Tok *t) {
   if (is_alpha(c) || c == '_') {
     uint8_t kind = read_word(lexer);
     lexer->mark_end(lexer);
-    return kind;
+    return kind == KW_HIDING ? LOWER : kind;
   }
 
   // Unknown character: consume it so the parser reports an error and the
@@ -860,6 +920,7 @@ static void commit(Scanner *s, uint8_t kind, uint8_t aux) {
   }
 
   uint8_t closed_group = 0;
+  uint8_t closed_slice = 0;
   switch (kind) {
     case LBRACE:
       brk_push(s, BRK_PLAIN);
@@ -873,6 +934,9 @@ static void commit(Scanner *s, uint8_t kind, uint8_t aux) {
       brk_pop(s);
       break;
     case RBRACKET:
+      closed_slice = (s->brk_len > 0 && s->brk[s->brk_len - 1] == BRK_SLICE);
+      brk_pop(s);
+      break;
     case RBRACE:
       brk_pop(s);
       break;
@@ -906,7 +970,15 @@ static void commit(Scanner *s, uint8_t kind, uint8_t aux) {
       break;
   }
 
+  if (kind == KW_MODULE || kind == KW_IMPORT) {
+    s->hdr = HDR_START;
+  } else if (s->hdr == HDR_START || (s->hdr == HDR_IN && !s->skipped_ws)) {
+    s->hdr = HDR_IN;
+  } else {
+    s->hdr = HDR_NONE;
+  }
   s->closed_group = closed_group;
+  s->closed_slice = closed_slice;
   s->prev2_tok = s->prev_tok;
   s->prev_tok = kind;
   s->skipped_ws = 0;
@@ -961,7 +1033,8 @@ static bool record_literal_ahead(TSLexer *lexer) {
     }
   }
   if (!is_alpha(lexer->lookahead) && lexer->lookahead != '_') return false;
-  if (read_word(lexer) != LOWER) return false;
+  uint8_t w = read_word(lexer);
+  if (w != LOWER && w != KW_HIDING) return false;
   while (lexer->lookahead == ' ' || lexer->lookahead == '\t' ||
          lexer->lookahead == '\r' || lexer->lookahead == '\n') {
     advance(lexer);
@@ -1162,7 +1235,8 @@ bool tree_sitter_morloc_external_scanner_scan(void *payload, TSLexer *lexer,
   Scanner *s = (Scanner *)payload;
   // Every token comes from this scanner, so the parser's expectations never
   // change what is lexed; an unexpected token is reported by the parser.
-  // They decide only where an indented block ends early (LEX-4).
+  // They decide only where an indented block ends early (LEX-4) and whether
+  // `hiding` is a keyword.
   if (s->mode == MODE_DONE || s->overflow) return false;
 
   Ctx c;
@@ -1173,6 +1247,7 @@ bool tree_sitter_morloc_external_scanner_scan(void *payload, TSLexer *lexer,
   c.tok.aux = 0;
   c.tok.pre = 0;
   c.tok.consumed = false;
+  c.tok.upper_dot = false;
 
   if (s->str_state == STR_NONE) {
     for (;;) {
@@ -1276,6 +1351,17 @@ bool tree_sitter_morloc_external_scanner_scan(void *payload, TSLexer *lexer,
       if (is_alpha(ch) || ch == '_') {
         c.tok.kind = read_word(lexer);
         c.tok.consumed = true;
+        // `hiding` is a keyword only where the parser can take it after an
+        // import's module name or alias. There no name is valid, which also
+        // keeps it a name during error recovery.
+        if (c.tok.kind == KW_HIDING &&
+            !(valid_symbols[KW_HIDING] && !valid_symbols[LOWER])) {
+          c.tok.kind = LOWER;
+        }
+        if (c.tok.kind == UPPER && lexer->lookahead == '.') {
+          c.tok.consumed = false;
+          c.tok.upper_dot = true;
+        }
       } else if (is_op_char(ch) && ch != '.' && ch != '!' && ch != '?' &&
                  ch != '%' && ch != '@' && ch != '\\' &&
                  !(ch == ':' && in_slice_bracket(s))) {
@@ -1423,6 +1509,8 @@ unsigned tree_sitter_morloc_external_scanner_serialize(void *payload,
   buffer[i++] = (char)s->closed_group;
   buffer[i++] = (char)s->do_record;
   buffer[i++] = (char)s->overflow;
+  buffer[i++] = (char)s->closed_slice;
+  buffer[i++] = (char)s->hdr;
   return i;
 }
 
@@ -1477,4 +1565,6 @@ void tree_sitter_morloc_external_scanner_deserialize(void *payload,
   s->closed_group = (uint8_t)buffer[i++];
   s->do_record = (uint8_t)buffer[i++];
   s->overflow = (uint8_t)buffer[i++];
+  s->closed_slice = (uint8_t)buffer[i++];
+  s->hdr = (uint8_t)buffer[i++];
 }

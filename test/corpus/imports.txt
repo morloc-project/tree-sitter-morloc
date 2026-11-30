@@ -84,9 +84,9 @@ import root-py (map as m, Foo as Bar, (<>) as cat)
 qualified import
 ============================================================
 
-import root-py as r
+import root-py as R
 
-f = r.map
+f = R.map
 
 ---
 
@@ -97,11 +97,11 @@ f = r.map
         (module_comp
           (lower)
           (lower))))
-    (lower))
+    (upper))
   (declaration
     (lower)
     (var_expr
-      (lower)
+      (upper)
       (lower))))
 
 ============================================================
@@ -141,4 +141,129 @@ import owner/pkg.mod (foo)
           (lower))))
     (import_list
       (import_item
+        (lower)))))
+
+============================================================
+relative qualified import
+============================================================
+
+import .lib as Lib
+
+---
+
+(source_file
+  (import_decl
+    (module_name
+      (module_comp
+        (lower)))
+    (upper)))
+
+============================================================
+import hiding names
+============================================================
+
+import map hiding (lookup, T, (<>))
+
+---
+
+(source_file
+  (import_decl
+    (import_module_name
+      (module_name
+        (module_comp
+          (lower))))
+    (hiding_list
+      (hiding_item
+        (lower))
+      (hiding_item
+        (upper))
+      (hiding_item
+        (operator_ref_paren
+          (operator_name
+            (operator)))))))
+
+============================================================
+qualified import hiding names
+============================================================
+
+import map as Map hiding (lookup)
+
+---
+
+(source_file
+  (import_decl
+    (import_module_name
+      (module_name
+        (module_comp
+          (lower))))
+    (upper)
+    (hiding_list
+      (hiding_item
+        (lower)))))
+
+============================================================
+hiding is a name outside an import
+============================================================
+
+import map
+
+hiding x = hiding
+
+---
+
+(source_file
+  (import_decl
+    (import_module_name
+      (module_name
+        (module_comp
+          (lower)))))
+  (declaration
+    (lower)
+    (var_expr
+      (lower))
+    (var_expr
+      (lower))))
+
+============================================================
+empty hiding list is an error
+:error
+============================================================
+
+import map hiding ()
+
+---
+
+============================================================
+lowercase alias is an error
+:error
+============================================================
+
+import map as m
+
+---
+
+============================================================
+dotted module paths
+============================================================
+
+import bio/convert.test
+import .lib.types
+
+---
+
+(source_file
+  (import_decl
+    (import_module_name
+      (module_comp
+        (lower))
+      (module_name
+        (module_comp
+          (lower))
+        (module_comp
+          (lower)))))
+  (import_decl
+    (module_name
+      (module_comp
+        (lower))
+      (module_comp
         (lower)))))

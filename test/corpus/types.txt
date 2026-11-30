@@ -319,3 +319,49 @@ f :: <> Int -> <IO> Int
           (effect_row
             (upper))
           (upper))))))
+
+============================================================
+qualified type
+============================================================
+
+f :: Map.Map a b -> [M.T]
+
+---
+
+(source_file
+  (signature
+    (lower)
+    (sig_type
+      (function_type
+        (apply_type
+          (apply_type
+            (qualified_type
+              (upper)
+              (upper))
+            (lower))
+          (lower))
+        (list_type
+          (qualified_type
+            (upper)
+            (upper)))))))
+
+============================================================
+qualified constraint
+============================================================
+
+f :: M.Show a => a -> Str
+
+---
+
+(source_file
+  (signature
+    (lower)
+    (sig_type
+      (apply_type
+        (qualified_type
+          (upper)
+          (upper))
+        (lower))
+      (function_type
+        (lower)
+        (upper)))))

@@ -367,6 +367,10 @@
             "named": true
           },
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "record_type",
             "named": true
           },
@@ -755,6 +759,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -945,6 +953,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -1028,6 +1040,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -1063,6 +1079,10 @@
         "required": true,
         "types": [
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "upper",
             "named": true
           }
@@ -1095,6 +1115,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -1198,6 +1222,10 @@
           },
           {
             "type": "paren_type",
+            "named": true
+          },
+          {
+            "type": "qualified_type",
             "named": true
           },
           {
@@ -1527,6 +1555,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "qualified_type",
+            "named": true
+          },
           {
             "type": "upper",
             "named": true
@@ -2026,6 +2058,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -2291,6 +2327,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -3045,6 +3085,44 @@
     }
   },
   {
+    "type": "hiding_item",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "lower",
+          "named": true
+        },
+        {
+          "type": "operator_ref_paren",
+          "named": true
+        },
+        {
+          "type": "upper",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "hiding_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "hiding_item",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "import_decl",
     "named": true,
     "fields": {
@@ -3053,7 +3131,7 @@
         "required": false,
         "types": [
           {
-            "type": "lower",
+            "type": "upper",
             "named": true
           }
         ]
@@ -3077,6 +3155,10 @@
       "multiple": false,
       "required": false,
       "types": [
+        {
+          "type": "hiding_list",
+          "named": true
+        },
         {
           "type": "import_list",
           "named": true
@@ -3386,6 +3468,10 @@
         "required": true,
         "types": [
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "upper",
             "named": true
           }
@@ -3418,6 +3504,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -3644,6 +3734,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -4783,6 +4877,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -5100,6 +5198,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -5204,6 +5306,10 @@
             "named": true
           },
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "record_type",
             "named": true
           },
@@ -5286,6 +5392,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -5350,6 +5460,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -5536,6 +5650,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -5608,6 +5726,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -5698,6 +5820,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -5769,6 +5895,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "tuple_type",
           "named": true
         },
@@ -5824,6 +5954,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "tuple_type",
           "named": true
         },
@@ -5868,6 +6002,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -5988,6 +6126,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -6206,6 +6348,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -6656,6 +6802,32 @@
     }
   },
   {
+    "type": "qualified_type",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "upper",
+            "named": true
+          }
+        ]
+      },
+      "namespace": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "upper",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "record_entry",
     "named": true,
     "fields": {
@@ -6894,6 +7066,10 @@
             "named": true
           },
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "record_type",
             "named": true
           },
@@ -7093,6 +7269,10 @@
             "named": true
           },
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "record_type",
             "named": true
           },
@@ -7165,6 +7345,10 @@
         },
         {
           "type": "paren_type",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
           "named": true
         },
         {
@@ -7875,6 +8059,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -8016,6 +8204,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -8099,6 +8291,10 @@
           "named": true
         },
         {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
           "type": "record_type",
           "named": true
         },
@@ -8134,6 +8330,10 @@
         "required": true,
         "types": [
           {
+            "type": "qualified_type",
+            "named": true
+          },
+          {
             "type": "upper",
             "named": true
           }
@@ -8164,9 +8364,20 @@
   {
     "type": "var_expr",
     "named": true,
-    "fields": {},
+    "fields": {
+      "namespace": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "upper",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
-      "multiple": true,
+      "multiple": false,
       "required": true,
       "types": [
         {
@@ -8394,6 +8605,10 @@
     "type": "group_comment",
     "named": true,
     "extra": true
+  },
+  {
+    "type": "hiding",
+    "named": false
   },
   {
     "type": "import",
