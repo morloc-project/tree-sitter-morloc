@@ -94,6 +94,7 @@ enum TokenType {
   INTERPCLOSE,
   INTRINSIC,
   TICKNAME,
+  CHARLIT,
   BACKTICKNAME,
   PRAGMA_INLINE,
   GDOT_AFTER_GROUP,
@@ -737,12 +738,47 @@ static uint8_t lex_full(Scanner *s, TSLexer *lexer, Tok *t) {
       lexer->mark_end(lexer);
       return OPERATOR;
     }
+    lexer->mark_end(lexer);
+    // A character literal (LIT-7): one character or escape, then a quote.
+    if (lexer->lookahead == '\\') {
+      advance(lexer);
+      int32_t e = lexer->lookahead;
+      if (e == 'x') {
+        advance(lexer);
+        for (int i = 0; i < 2; i++) {
+          if (!is_hex(lexer->lookahead)) return OPERATOR;
+          advance(lexer);
+        }
+      } else if (e == '0' || e == 'n' || e == 'r' || e == 't' || e == '\\' || e == '\'') {
+        advance(lexer);
+      } else {
+        return OPERATOR;
+      }
+      if (lexer->lookahead != '\'') return OPERATOR;
+      advance(lexer);
+      lexer->mark_end(lexer);
+      return CHARLIT;
+    }
     if (is_alpha(lexer->lookahead) || lexer->lookahead == '_') {
-      while (is_ident_body(lexer->lookahead)) advance(lexer);
+      advance(lexer);
+      if (lexer->lookahead == '\'') {
+        advance(lexer);
+        lexer->mark_end(lexer);
+        return CHARLIT;
+      }
+      // A tick name holds no quote (LIT-7).
+      while (is_alnum(lexer->lookahead) || lexer->lookahead == '_') advance(lexer);
       lexer->mark_end(lexer);
       return TICKNAME;
     }
-    lexer->mark_end(lexer);
+    if (lexer->lookahead != '\n' && lexer->lookahead != '\r' && !lexer->eof(lexer)) {
+      advance(lexer);
+      if (lexer->lookahead == '\'') {
+        advance(lexer);
+        lexer->mark_end(lexer);
+        return CHARLIT;
+      }
+    }
     return OPERATOR;
   }
 

@@ -27,6 +27,7 @@
 (interp_string (string_mid) @string)
 (interp_string (string_end) @string)
 (tick_name) @string.special
+(char) @character
 (backtick_name) @string.special
 (wildcard) @variable.builtin
 (intrinsic) @function.builtin

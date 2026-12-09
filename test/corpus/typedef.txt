@@ -452,3 +452,32 @@ data Color = Red | Blue deriving (Eq, M.Show)
       (qualified_type
         (upper)
         (upper)))))
+
+============================================================
+alphabet
+============================================================
+
+data DNA = A 'A' | Nul '\0' | Hi '\xFF' | Q '\'' | Dash '-'
+
+---
+
+(source_file
+  (typedef_decl
+    (typedef_term
+      (upper))
+    (data_ctors
+      (data_constructor
+        (upper)
+        (char))
+      (data_constructor
+        (upper)
+        (char))
+      (data_constructor
+        (upper)
+        (char))
+      (data_constructor
+        (upper)
+        (char))
+      (data_constructor
+        (upper)
+        (char)))))

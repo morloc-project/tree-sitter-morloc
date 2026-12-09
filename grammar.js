@@ -174,6 +174,7 @@ module.exports = grammar({
     $._interp_close,
     $.intrinsic,
     $.tick_name,
+    $.char,
     $.backtick_name,
     $._pragma_inline,
     // Emitted for a chained getter that follows a group accessor. It appears
@@ -476,9 +477,10 @@ module.exports = grammar({
       repeat(seq(t($).pipe, $.data_constructor)),
     ),
 
-    data_constructor: $ => seq(
-      field('name', $.upper),
-      repeat(field('argument', $._nam_constructor_arg)),
+    // A constructor named with its symbol makes the type an alphabet.
+    data_constructor: $ => choice(
+      seq(field('name', $.upper), field('symbol', $.char)),
+      seq(field('name', $.upper), repeat(field('argument', $._nam_constructor_arg))),
     ),
 
     _lang_token: $ => choice($.upper, $.lower),

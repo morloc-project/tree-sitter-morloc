@@ -1263,6 +1263,16 @@
             "named": true
           }
         ]
+      },
+      "symbol": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "char",
+            "named": true
+          }
+        ]
       }
     }
   },
@@ -8557,6 +8567,10 @@
   },
   {
     "type": "backtick_name",
+    "named": true
+  },
+  {
+    "type": "char",
     "named": true
   },
   {
