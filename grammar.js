@@ -465,16 +465,41 @@ module.exports = grammar({
     deriving_clause: $ => seq(
       t($).kderiving,
       choice(
-        field('class', $._qual_upper),
-        seq(t($).lparen, sepBy1(field('class', $._qual_upper), t($).comma), t($).rparen),
+        $.deriving_entry,
+        seq(t($).lparen, sepBy1($.deriving_entry, t($).comma), t($).rparen),
       ),
+    ),
+
+    // A class, applied to the types after the derived type (`TotalInto U8`).
+    deriving_entry: $ => seq(
+      field('class', $._qual_upper),
+      repeat(field('argument', $._atom_type)),
     ),
 
     // Each constructor is introduced by the `=` or `|` before it.
     data_ctors: $ => seq(
       t($).equals,
-      $.data_constructor,
-      repeat(seq(t($).pipe, $.data_constructor)),
+      $._data_entry,
+      repeat(seq(t($).pipe, $._data_entry)),
+    ),
+
+    _data_entry: $ => choice($.data_constructor, $.type_inclusion),
+
+    // `..T args` stands for the members of T, less those `hiding` names.
+    // As in the compiler, `..` arrives as an operator and its spelling is
+    // checked there.
+    type_inclusion: $ => seq(
+      field('marker', $.operator),
+      field('type', $._qual_upper),
+      repeat(field('argument', $._nam_constructor_arg)),
+      optional($.inclusion_hiding),
+    ),
+
+    inclusion_hiding: $ => seq(
+      t($).khiding,
+      t($).lparen,
+      sepBy1(field('member', choice($.upper, $.lower)), t($).comma),
+      t($).rparen,
     ),
 
     // A constructor named with its symbol makes the type an alphabet.
@@ -538,10 +563,13 @@ module.exports = grammar({
       t($).rbrace,
     ),
 
-    nam_entry: $ => seq(
-      field('key', $.lower),
-      t($).dcolon,
-      field('type', $._type),
+    nam_entry: $ => choice(
+      seq(
+        field('key', $.lower),
+        t($).dcolon,
+        field('type', $._type),
+      ),
+      $.type_inclusion,
     ),
 
     concrete_rhs: $ => choice(

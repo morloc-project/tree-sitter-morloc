@@ -353,8 +353,10 @@ data Color = Red | Blue deriving (Eq, Show)
       (data_constructor
         (upper)))
     (deriving_clause
-      (upper)
-      (upper))))
+      (deriving_entry
+        (upper))
+      (deriving_entry
+        (upper)))))
 
 ============================================================
 data type bound to a native form
@@ -386,7 +388,8 @@ newtype Age = Int deriving Eq
       (upper))
     (upper)
     (deriving_clause
-      (upper))))
+      (deriving_entry
+        (upper)))))
 
 ============================================================
 record deriving before its fields
@@ -404,7 +407,8 @@ record Person deriving Eq where
     (typedef_term
       (upper))
     (deriving_clause
-      (upper))
+      (deriving_entry
+        (upper)))
     (nam_entry
       (lower)
       (upper))
@@ -448,10 +452,12 @@ data Color = Red | Blue deriving (Eq, M.Show)
       (data_constructor
         (upper)))
     (deriving_clause
-      (upper)
-      (qualified_type
-        (upper)
-        (upper)))))
+      (deriving_entry
+        (upper))
+      (deriving_entry
+        (qualified_type
+          (upper)
+          (upper))))))
 
 ============================================================
 alphabet
@@ -481,3 +487,126 @@ data DNA = A 'A' | Nul '\0' | Hi '\xFF' | Q '\'' | Dash '-'
       (data_constructor
         (upper)
         (char)))))
+
+============================================================
+data type including another
+============================================================
+
+data DNAX = ..DNA | N 'N'
+
+---
+
+(source_file
+  (typedef_decl
+    (typedef_term
+      (upper))
+    (data_ctors
+      (type_inclusion
+        (operator)
+        (upper))
+      (data_constructor
+        (upper)
+        (char)))))
+
+============================================================
+data inclusion with arguments and hiding
+============================================================
+
+data Result3 e a = ..Result e a hiding (Err) | Pending
+
+---
+
+(source_file
+  (typedef_decl
+    (typedef_term
+      (upper)
+      (typedef_param
+        (lower))
+      (typedef_param
+        (lower)))
+    (data_ctors
+      (type_inclusion
+        (operator)
+        (upper)
+        (lower)
+        (lower)
+        (inclusion_hiding
+          (upper)))
+      (data_constructor
+        (upper)))))
+
+============================================================
+record including another
+============================================================
+
+record Quick where
+  ..M.Opts hiding (gapOpen, format)
+  depth :: Int
+
+---
+
+(source_file
+  (typedef_decl
+    (nam_type)
+    (typedef_term
+      (upper))
+    (nam_entry
+      (type_inclusion
+        (operator)
+        (qualified_type
+          (upper)
+          (upper))
+        (inclusion_hiding
+          (lower)
+          (lower))))
+    (nam_entry
+      (lower)
+      (upper))))
+
+============================================================
+hiding stays a name outside an inclusion's list
+============================================================
+
+record R where
+  ..T hiding
+  hiding :: Int
+
+---
+
+(source_file
+  (typedef_decl
+    (nam_type)
+    (typedef_term
+      (upper))
+    (nam_entry
+      (type_inclusion
+        (operator)
+        (upper)
+        (lower)))
+    (nam_entry
+      (lower)
+      (upper))))
+
+============================================================
+deriving a class applied to a type
+============================================================
+
+data Level = Low | High deriving (Eq, TotalInto U8)
+
+---
+
+(source_file
+  (typedef_decl
+    (typedef_term
+      (upper))
+    (data_ctors
+      (data_constructor
+        (upper))
+      (data_constructor
+        (upper)))
+    (deriving_clause
+      (deriving_entry
+        (upper))
+      (deriving_entry
+        (upper)
+        (upper)))))

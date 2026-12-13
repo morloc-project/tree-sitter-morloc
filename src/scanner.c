@@ -201,6 +201,9 @@ typedef struct {
   // Set when classification consumed an upper name and a '.' follows, so
   // lex_full decides between the name and a qualified operator (`M.<>`).
   bool upper_dot;
+  // Set when the word `hiding` was demoted to a name because a name was also
+  // valid; emit_real restores the keyword if a '(' follows.
+  bool hiding_word;
 } Tok;
 
 static void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -1038,6 +1041,15 @@ static bool emit_real(Ctx *c) {
   if (c->tok.consumed) {
     c->lexer->mark_end(c->lexer);
     kind = c->tok.kind;
+    // After a type inclusion's arguments (`..T a hiding (X)`) a type
+    // variable is also valid, so `hiding` is the keyword only when its list
+    // follows. The token is marked, so the look ahead consumes nothing.
+    if (c->tok.hiding_word) {
+      while (c->lexer->lookahead == ' ' || c->lexer->lookahead == '\t') {
+        advance(c->lexer);
+      }
+      if (c->lexer->lookahead == '(') kind = KW_HIDING;
+    }
   } else {
     kind = lex_full(c->s, c->lexer, &c->tok);
   }
@@ -1284,6 +1296,7 @@ bool tree_sitter_morloc_external_scanner_scan(void *payload, TSLexer *lexer,
   c.tok.pre = 0;
   c.tok.consumed = false;
   c.tok.upper_dot = false;
+  c.tok.hiding_word = false;
 
   if (s->str_state == STR_NONE) {
     for (;;) {
@@ -1392,6 +1405,7 @@ bool tree_sitter_morloc_external_scanner_scan(void *payload, TSLexer *lexer,
         // keeps it a name during error recovery.
         if (c.tok.kind == KW_HIDING &&
             !(valid_symbols[KW_HIDING] && !valid_symbols[LOWER])) {
+          c.tok.hiding_word = valid_symbols[KW_HIDING];
           c.tok.kind = LOWER;
         }
         if (c.tok.kind == UPPER && lexer->lookahead == '.') {
